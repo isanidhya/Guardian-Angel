@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from 'react';
-import { Map, AdvancedMarker, Pin, InfoWindow } from '@vis.gl/react-google-maps';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import L from 'leaflet';
 import { useLocation, type Coordinates } from '@/hooks/use-location';
 import type { Zone } from '@/types';
 import { Button } from './ui/button';
@@ -17,20 +18,53 @@ const initialZones: Zone[] = [
     { id: '2', lat: 34.050, lng: -118.250, safetyLevel: 'unsafe', review: 'Poorly lit alley, avoid at night.', user: 'Sarah K.' },
 ];
 
+const safeIcon = new L.Icon({
+  iconUrl: 'https://img.icons8.com/plasticine/100/marker.png',
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  shadowSize: [41, 41]
+});
+
+const unsafeIcon = new L.Icon({
+  iconUrl: 'https://img.icons8.com/fluency/48/location-off.png',
+  iconSize: [40, 40],
+  iconAnchor: [20, 40],
+  popupAnchor: [0, -40],
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+  shadowSize: [41, 41]
+});
+
+const userIcon = L.divIcon({
+  html: `<div class="relative flex items-center justify-center">
+          <div class="absolute w-8 h-8 rounded-full bg-primary/30 animate-ping"></div>
+          <div class="relative w-4 h-4 rounded-full bg-primary border-2 border-white shadow-md"></div>
+         </div>`,
+  className: '',
+  iconSize: [24, 24],
+  iconAnchor: [12, 12],
+});
+
+
+function MapEvents({ onMapClick }: { onMapClick: (e: L.LeafletMouseEvent) => void }) {
+  useMapEvents({
+    click: onMapClick,
+  });
+  return null;
+}
+
 export function MapComponent() {
   const { location, error } = useLocation();
   const [zones, setZones] = useState<Zone[]>(initialZones);
-  const [selectedZone, setSelectedZone] = useState<Zone | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newZoneCoords, setNewZoneCoords] = useState<Coordinates | null>(null);
   const [newZoneSafety, setNewZoneSafety] = useState<'safe' | 'unsafe'>('safe');
   const [newZoneReview, setNewZoneReview] = useState('');
 
-  const handleMapClick = (e: google.maps.MapMouseEvent) => {
-    if (e.detail.latLng) {
-      setNewZoneCoords({ lat: e.detail.latLng.lat, lng: e.detail.latLng.lng });
-      setDialogOpen(true);
-    }
+  const handleMapClick = (e: L.LeafletMouseEvent) => {
+    setNewZoneCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
+    setDialogOpen(true);
   };
 
   const handleAddZone = () => {
@@ -61,45 +95,40 @@ export function MapComponent() {
   }
 
   return (
-    <div className="h-full w-full rounded-lg overflow-hidden shadow-md">
-      <Map
-        mapId="guardian-angel-map"
-        style={{ width: '100%', height: '100%' }}
-        defaultCenter={location}
-        defaultZoom={15}
-        gestureHandling={'greedy'}
-        disableDefaultUI={true}
-        onClick={handleMapClick}
+    <div className="h-full w-full rounded-lg overflow-hidden shadow-md relative">
+      <MapContainer
+        center={[location.lat, location.lng]}
+        zoom={15}
+        scrollWheelZoom={true}
+        style={{ height: '100%', width: '100%' }}
       >
-        <AdvancedMarker position={location} title="Your Location">
-          <div className="relative">
-            <div className="absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-primary/30 animate-ping"></div>
-            <div className="relative w-4 h-4 rounded-full bg-primary border-2 border-white shadow-md"></div>
-          </div>
-        </AdvancedMarker>
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <Marker position={[location.lat, location.lng]} icon={userIcon}>
+          <Popup>Your Location</Popup>
+        </Marker>
 
         {zones.map((zone) => (
-          <AdvancedMarker
+          <Marker
             key={zone.id}
-            position={{ lat: zone.lat, lng: zone.lng }}
-            onClick={() => setSelectedZone(zone)}
+            position={[zone.lat, zone.lng]}
+            icon={zone.safetyLevel === 'safe' ? safeIcon : unsafeIcon}
           >
-            <Pin background={zone.safetyLevel === 'safe' ? '#42B72A' : '#FF3B30'} glyphColor={'#fff'} borderColor={'#fff'} />
-          </AdvancedMarker>
+            <Popup>
+                <Card className="border-none shadow-none">
+                    <CardContent className="p-2 space-y-2">
+                        <p className="font-bold text-sm">{zone.safetyLevel === 'safe' ? 'Safe Zone' : 'Unsafe Zone'}</p>
+                        <p className="text-xs">{zone.review}</p>
+                        <p className="text-xs text-muted-foreground flex items-center gap-1"><User className="size-3" /> {zone.user}</p>
+                    </CardContent>
+                </Card>
+            </Popup>
+          </Marker>
         ))}
-
-        {selectedZone && (
-          <InfoWindow position={{ lat: selectedZone.lat, lng: selectedZone.lng }} onCloseClick={() => setSelectedZone(null)}>
-            <Card className="border-none shadow-none">
-                <CardContent className="p-2 space-y-2">
-                    <p className="font-bold text-sm">{selectedZone.safetyLevel === 'safe' ? 'Safe Zone' : 'Unsafe Zone'}</p>
-                    <p className="text-xs">{selectedZone.review}</p>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1"><User className="size-3" /> {selectedZone.user}</p>
-                </CardContent>
-            </Card>
-          </InfoWindow>
-        )}
-      </Map>
+        <MapEvents onMapClick={handleMapClick} />
+      </MapContainer>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
@@ -134,7 +163,7 @@ export function MapComponent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="absolute bottom-4 left-4 bg-background/80 p-2 rounded-lg shadow-lg text-xs">
+      <div className="absolute bottom-4 left-4 bg-background/80 p-2 rounded-lg shadow-lg text-xs z-[1000]">
         Click on the map to mark a new safe or unsafe zone.
       </div>
     </div>

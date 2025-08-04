@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
-import { MapProvider } from '@/components/map-provider';
 import { Sidebar, SidebarProvider, SidebarTrigger, SidebarInset, SidebarHeader, SidebarContent } from '@/components/ui/sidebar';
 import { GuardianAngelLogo } from '@/components/icons';
 import { Button } from '@/components/ui/button';
@@ -27,9 +26,9 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossOrigin=""/>
       </head>
       <body className={cn('font-body antialiased h-full bg-background')}>
-        <MapProvider>
           <SidebarProvider>
             <Sidebar>
               <SidebarHeader>
@@ -79,7 +78,6 @@ export default function RootLayout({
             </SidebarInset>
           </SidebarProvider>
           <Toaster />
-        </MapProvider>
       </body>
     </html>
   );
