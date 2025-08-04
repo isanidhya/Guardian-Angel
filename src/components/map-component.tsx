@@ -1,7 +1,8 @@
+
 "use client";
 
-import { useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { useLocation, type Coordinates } from '@/hooks/use-location';
 import type { Zone } from '@/types';
@@ -54,6 +55,23 @@ function MapEvents({ onMapClick }: { onMapClick: (e: L.LeafletMouseEvent) => voi
   return null;
 }
 
+function UserLocationMarker() {
+  const { location } = useLocation();
+  const map = useMap();
+
+  useEffect(() => {
+    if (location) {
+      map.setView([location.lat, location.lng], map.getZoom());
+    }
+  }, [location, map]);
+
+  return location ? (
+    <Marker position={[location.lat, location.lng]} icon={userIcon}>
+      <Popup>Your Location</Popup>
+    </Marker>
+  ) : null;
+}
+
 export function MapComponent() {
   const { location, error } = useLocation();
   const [zones, setZones] = useState<Zone[]>(initialZones);
@@ -97,7 +115,6 @@ export function MapComponent() {
   return (
     <div className="h-full w-full rounded-lg overflow-hidden shadow-md relative">
       <MapContainer
-        key={`${location.lat}-${location.lng}`}
         center={[location.lat, location.lng]}
         zoom={15}
         scrollWheelZoom={true}
@@ -107,9 +124,7 @@ export function MapComponent() {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Marker position={[location.lat, location.lng]} icon={userIcon}>
-          <Popup>Your Location</Popup>
-        </Marker>
+        <UserLocationMarker />
 
         {zones.map((zone) => (
           <Marker
