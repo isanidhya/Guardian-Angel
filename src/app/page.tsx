@@ -1,5 +1,13 @@
-import { MapComponent } from '@/components/map-component';
+'use client';
+
 import { SafetySuggestions } from '@/components/safety-suggestions';
+import { Skeleton } from '@/components/ui/skeleton';
+import dynamic from 'next/dynamic';
+
+const MapComponent = dynamic(() => import('@/components/map-component').then(mod => mod.MapComponent), {
+  ssr: false,
+  loading: () => <Skeleton className="h-full w-full" />,
+});
 
 export default function Home() {
   return (
