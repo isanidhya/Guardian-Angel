@@ -48,20 +48,19 @@ const userIcon = L.divIcon({
 });
 
 
-function MapEvents({ onMapClick }: { onMapClick: (e: L.LeafletMouseEvent) => void }) {
-  useMapEvents({
-    click: onMapClick,
-  });
-  return null;
-}
-
-function UserLocationMarker() {
-  const { location } = useLocation();
+function MapUpdater({ onMapClick, location }: { onMapClick: (e: L.LeafletMouseEvent) => void, location: Coordinates | null }) {
   const map = useMap();
 
   useEffect(() => {
+    map.on('click', onMapClick);
+    return () => {
+      map.off('click', onMapClick);
+    };
+  }, [map, onMapClick]);
+  
+  useEffect(() => {
     if (location) {
-      map.setView([location.lat, location.lng], map.getZoom());
+      map.setView([location.lat, location.lng], map.getZoom() || 15);
     }
   }, [location, map]);
 
@@ -119,12 +118,13 @@ export function MapComponent() {
         zoom={15}
         scrollWheelZoom={true}
         style={{ height: '100%', width: '100%' }}
+        className="z-0"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <UserLocationMarker />
+        <MapUpdater onMapClick={handleMapClick} location={location} />
 
         {zones.map((zone) => (
           <Marker
@@ -143,7 +143,6 @@ export function MapComponent() {
             </Popup>
           </Marker>
         ))}
-        <MapEvents onMapClick={handleMapClick} />
       </MapContainer>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -179,7 +178,7 @@ export function MapComponent() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="absolute bottom-4 left-4 bg-background/80 p-2 rounded-lg shadow-lg text-xs z-[1000]">
+      <div className="absolute bottom-4 left-4 bg-background/80 p-2 rounded-lg shadow-lg text-xs z-10">
         Click on the map to mark a new safe or unsafe zone.
       </div>
     </div>
