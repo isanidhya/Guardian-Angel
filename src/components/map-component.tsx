@@ -97,6 +97,7 @@ export function MapComponent() {
   return (
     <div className="h-full w-full rounded-lg overflow-hidden shadow-md relative">
       <MapContainer
+        key={`${location.lat}-${location.lng}`}
         center={[location.lat, location.lng]}
         zoom={15}
         scrollWheelZoom={true}
