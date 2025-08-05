@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import { useLocation, type Coordinates } from '@/hooks/use-location';
@@ -78,6 +78,15 @@ export function MapComponent() {
   const [newZoneCoords, setNewZoneCoords] = useState<Coordinates | null>(null);
   const [newZoneSafety, setNewZoneSafety] = useState<'safe' | 'unsafe'>('safe');
   const [newZoneReview, setNewZoneReview] = useState('');
+  const mapRef = useRef<L.Map | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+      }
+    };
+  }, []);
 
   const handleMapClick = (e: L.LeafletMouseEvent) => {
     setNewZoneCoords({ lat: e.latlng.lat, lng: e.latlng.lng });
@@ -114,6 +123,7 @@ export function MapComponent() {
   return (
     <div className="h-full w-full rounded-lg overflow-hidden shadow-md relative">
       <MapContainer
+        whenCreated={(mapInstance) => { mapRef.current = mapInstance; }}
         center={[location.lat, location.lng]}
         zoom={15}
         scrollWheelZoom={true}
